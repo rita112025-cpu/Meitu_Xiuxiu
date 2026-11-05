@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-10T03:22:25.979Z",
+  "title": "Design System: Qing Xiu Editorial Editor",
+  "extensions": {
+    "colorMeta": {
+      "primary-coral": { "role": "primary", "displayName": "Working Coral", "canonical": "#ff7259", "tonalRamp": ["oklch(15% 0.08 28)", "oklch(26% 0.12 28)", "oklch(38% 0.16 28)", "oklch(50% 0.19 28)", "oklch(63% 0.20 28)", "oklch(74% 0.16 28)", "oklch(86% 0.09 28)", "oklch(95% 0.03 28)"] },
+      "primary-coral-hover": { "role": "primary", "displayName": "Lifted Coral", "canonical": "#ff856f", "tonalRamp": ["oklch(15% 0.07 29)", "oklch(26% 0.11 29)", "oklch(38% 0.15 29)", "oklch(50% 0.18 29)", "oklch(63% 0.19 29)", "oklch(74% 0.15 29)", "oklch(86% 0.08 29)", "oklch(95% 0.03 29)"] },
+      "primary-coral-soft": { "role": "primary", "displayName": "Coral Wash", "canonical": "rgba(255,114,89,.14)", "tonalRamp": ["oklch(15% 0.03 28)", "oklch(26% 0.04 28)", "oklch(38% 0.05 28)", "oklch(50% 0.06 28)", "oklch(63% 0.07 28)", "oklch(74% 0.06 28)", "oklch(86% 0.04 28)", "oklch(95% 0.02 28)"] },
+      "chrome-plum": { "role": "neutral", "displayName": "Chrome Plum", "canonical": "#15111a", "tonalRamp": ["oklch(15% 0.02 320)", "oklch(26% 0.025 320)", "oklch(38% 0.025 320)", "oklch(50% 0.022 320)", "oklch(63% 0.018 320)", "oklch(74% 0.014 320)", "oklch(86% 0.009 320)", "oklch(95% 0.004 320)"] },
+      "chrome-plum-deep": { "role": "neutral", "displayName": "Deep Chrome", "canonical": "#100d14", "tonalRamp": ["oklch(15% 0.018 320)", "oklch(26% 0.022 320)", "oklch(38% 0.022 320)", "oklch(50% 0.02 320)", "oklch(63% 0.016 320)", "oklch(74% 0.012 320)", "oklch(86% 0.008 320)", "oklch(95% 0.004 320)"] },
+      "stage-black": { "role": "neutral", "displayName": "Stage Black", "canonical": "#0d0a11", "tonalRamp": ["oklch(15% 0.016 320)", "oklch(26% 0.02 320)", "oklch(38% 0.02 320)", "oklch(50% 0.018 320)", "oklch(63% 0.014 320)", "oklch(74% 0.011 320)", "oklch(86% 0.007 320)", "oklch(95% 0.003 320)"] },
+      "surface-raised": { "role": "neutral", "displayName": "Raised Plum", "canonical": "#1d1724", "tonalRamp": ["oklch(15% 0.025 320)", "oklch(26% 0.03 320)", "oklch(38% 0.03 320)", "oklch(50% 0.026 320)", "oklch(63% 0.021 320)", "oklch(74% 0.016 320)", "oklch(86% 0.01 320)", "oklch(95% 0.005 320)"] },
+      "surface-control": { "role": "neutral", "displayName": "Control Plum", "canonical": "#2a2233", "tonalRamp": ["oklch(15% 0.03 320)", "oklch(26% 0.035 320)", "oklch(38% 0.035 320)", "oklch(50% 0.03 320)", "oklch(63% 0.024 320)", "oklch(74% 0.018 320)", "oklch(86% 0.011 320)", "oklch(95% 0.005 320)"] },
+      "line": { "role": "neutral", "displayName": "Hairline Plum", "canonical": "#342c3d", "tonalRamp": ["oklch(15% 0.025 320)", "oklch(26% 0.03 320)", "oklch(38% 0.03 320)", "oklch(50% 0.026 320)", "oklch(63% 0.021 320)", "oklch(74% 0.016 320)", "oklch(86% 0.01 320)", "oklch(95% 0.005 320)"] },
+      "line-strong": { "role": "neutral", "displayName": "Strong Hairline", "canonical": "#4b4056", "tonalRamp": ["oklch(15% 0.03 320)", "oklch(26% 0.038 320)", "oklch(38% 0.04 320)", "oklch(50% 0.034 320)", "oklch(63% 0.027 320)", "oklch(74% 0.02 320)", "oklch(86% 0.012 320)", "oklch(95% 0.006 320)"] },
+      "text-on-dark": { "role": "neutral", "displayName": "Ivory Text", "canonical": "#fffaf4", "tonalRamp": ["oklch(15% 0.01 75)", "oklch(26% 0.012 75)", "oklch(38% 0.014 75)", "oklch(50% 0.016 75)", "oklch(63% 0.018 75)", "oklch(74% 0.018 75)", "oklch(86% 0.014 75)", "oklch(95% 0.008 75)"] },
+      "text-muted": { "role": "neutral", "displayName": "Muted Lilac", "canonical": "#c7bbcc", "tonalRamp": ["oklch(15% 0.018 320)", "oklch(26% 0.025 320)", "oklch(38% 0.03 320)", "oklch(50% 0.032 320)", "oklch(63% 0.03 320)", "oklch(74% 0.025 320)", "oklch(86% 0.016 320)", "oklch(95% 0.007 320)"] },
+      "text-quiet": { "role": "neutral", "displayName": "Quiet Lilac", "canonical": "#9c8ea4", "tonalRamp": ["oklch(15% 0.022 320)", "oklch(26% 0.03 320)", "oklch(38% 0.035 320)", "oklch(50% 0.037 320)", "oklch(63% 0.034 320)", "oklch(74% 0.027 320)", "oklch(86% 0.017 320)", "oklch(95% 0.008 320)"] },
+      "warm-paper": { "role": "neutral", "displayName": "Warm Paper", "canonical": "#f3eadf", "tonalRamp": ["oklch(15% 0.02 70)", "oklch(26% 0.028 70)", "oklch(38% 0.035 70)", "oklch(50% 0.04 70)", "oklch(63% 0.043 70)", "oklch(74% 0.04 70)", "oklch(86% 0.03 70)", "oklch(95% 0.015 70)"] },
+      "warm-paper-hover": { "role": "neutral", "displayName": "Soft Paper", "canonical": "#e9dccd", "tonalRamp": ["oklch(15% 0.023 65)", "oklch(26% 0.032 65)", "oklch(38% 0.04 65)", "oklch(50% 0.045 65)", "oklch(63% 0.048 65)", "oklch(74% 0.044 65)", "oklch(86% 0.032 65)", "oklch(95% 0.016 65)"] },
+      "paper-ink": { "role": "neutral", "displayName": "Paper Ink", "canonical": "#211723", "tonalRamp": ["oklch(15% 0.03 325)", "oklch(26% 0.038 325)", "oklch(38% 0.04 325)", "oklch(50% 0.035 325)", "oklch(63% 0.028 325)", "oklch(74% 0.021 325)", "oklch(86% 0.013 325)", "oklch(95% 0.006 325)"] },
+      "action-ink": { "role": "neutral", "displayName": "Action Ink", "canonical": "#20151d", "tonalRamp": ["oklch(15% 0.027 335)", "oklch(26% 0.035 335)", "oklch(38% 0.037 335)", "oklch(50% 0.033 335)", "oklch(63% 0.026 335)", "oklch(74% 0.019 335)", "oklch(86% 0.012 335)", "oklch(95% 0.006 335)"] },
+      "danger": { "role": "tertiary", "displayName": "Signal Red", "canonical": "#ff8275", "tonalRamp": ["oklch(15% 0.07 24)", "oklch(26% 0.11 24)", "oklch(38% 0.15 24)", "oklch(50% 0.18 24)", "oklch(63% 0.19 24)", "oklch(74% 0.15 24)", "oklch(86% 0.08 24)", "oklch(95% 0.03 24)"] },
+      "success": { "role": "tertiary", "displayName": "Local Green", "canonical": "#73d5ad", "tonalRamp": ["oklch(15% 0.05 165)", "oklch(26% 0.08 165)", "oklch(38% 0.11 165)", "oklch(50% 0.13 165)", "oklch(63% 0.14 165)", "oklch(74% 0.11 165)", "oklch(86% 0.06 165)", "oklch(95% 0.025 165)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Editorial Display", "purpose": "Import prompt and strongest editorial moment." },
+      "headline": { "displayName": "Panel Headline", "purpose": "Current tool and configuration section heading." },
+      "body": { "displayName": "Working Body", "purpose": "Controls and core explanatory copy." },
+      "label": { "displayName": "Utility Label", "purpose": "Tool names, status, metadata, and compact actions." }
+    },
+    "shadows": [
+      { "name": "floating-layer", "value": "0 18px 48px rgba(0,0,0,.42)", "purpose": "Export menus and processing dialogs." },
+      { "name": "paper-lift", "value": "0 18px 46px rgba(0,0,0,.32)", "purpose": "Warm-paper import surface." },
+      { "name": "toast-lift", "value": "0 10px 30px rgba(0,0,0,.32)", "purpose": "Short-lived status feedback." }
+    ],
+    "motion": [
+      { "name": "state-fast", "value": "160ms ease", "purpose": "Color, background, and border state changes." },
+      { "name": "press-fast", "value": "120ms ease", "purpose": "One-pixel button press response." },
+      { "name": "toast-enter", "value": "250ms cubic-bezier(.2,.8,.2,1)", "purpose": "Toast translation into place." },
+      { "name": "spinner", "value": "800ms linear infinite", "purpose": "Processing activity; collapsed under reduced-motion preference." }
+    ],
+    "breakpoints": [
+      { "name": "compact-desktop", "value": "1050px" },
+      { "name": "stacked-mobile", "value": "760px" },
+      { "name": "narrow-mobile", "value": "460px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Coral action for export and the single strongest action in a panel.",
+      "html": "<button class=\"ds-btn-primary\">匯出</button>",
+      "css": ".ds-btn-primary{background:var(--ac,#ff7259);color:#20151d;border:1px solid var(--ac,#ff7259);border-radius:var(--r-sm,6px);padding:9px 15px;font:850 14px/1.5 system-ui,sans-serif;cursor:pointer;transition:background .16s,border-color .16s,transform .12s}.ds-btn-primary:hover{background:var(--ac-hover,#ff856f);border-color:var(--ac-hover,#ff856f)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Control",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Dense full-width control for secondary panel actions.",
+      "html": "<button class=\"ds-btn-secondary\">取消處理</button>",
+      "css": ".ds-btn-secondary{width:100%;background:var(--surface-3,#2a2233);color:var(--tx,#fffaf4);border:1px solid var(--line-strong,#4b4056);border-radius:var(--r-sm,6px);padding:9px 12px;font:650 14px/1.5 system-ui,sans-serif;cursor:pointer;transition:background .16s,border-color .16s,transform .12s}.ds-btn-secondary:hover{background:#2b2f39;border-color:#596070}.ds-btn-secondary:active{transform:translateY(1px)}.ds-btn-secondary:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Mode Navigation",
+      "kind": "nav",
+      "refersTo": "mode-active",
+      "description": "Image/video mode switch whose selected state becomes warm paper.",
+      "html": "<nav class=\"ds-modes\" aria-label=\"編輯模式\"><button class=\"ds-mode ds-mode-on\">圖片工具</button><button class=\"ds-mode\">影片工具</button></nav>",
+      "css": ".ds-modes{display:flex;gap:2px;background:#15111a;padding:8px}.ds-mode{border:0;background:transparent;color:var(--mut,#c7bbcc);border-radius:var(--r-sm,6px);padding:10px 12px;font:750 13px/1.5 system-ui,sans-serif;cursor:pointer;transition:background .16s,color .16s}.ds-mode:hover{color:var(--tx,#fffaf4)}.ds-mode-on{background:var(--paper,#f3eadf);color:var(--ink,#211723)}.ds-mode-on:hover{background:var(--paper-2,#e9dccd);color:var(--ink,#211723)}.ds-mode:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Selected Tool",
+      "kind": "nav",
+      "description": "Tool-rail item with coral content and a coral current-state rail.",
+      "html": "<button class=\"ds-tool\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><span>新增</span></button>",
+      "css": ".ds-tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:70px;min-height:58px;padding:10px 3px;border:0;border-radius:var(--r-md,8px);background:var(--surface-3,#2a2233);color:var(--ac,#ff7259);font:600 11px/1.5 system-ui,sans-serif;cursor:pointer}.ds-tool:before{content:\"\";position:absolute;left:-8px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--ac,#ff7259)}.ds-tool svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.ds-tool:hover{color:var(--ac-hover,#ff856f)}.ds-tool:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Selected Choice Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "A compact selected option inside configuration panels.",
+      "html": "<button class=\"ds-chip\">自然 <small>推薦</small></button>",
+      "css": ".ds-chip{background:var(--ac-soft,rgba(255,114,89,.14));color:#ffb4a6;border:1px solid var(--ac,#ff7259);border-radius:var(--r-sm,6px);padding:6px 10px;font:600 12px/1.5 system-ui,sans-serif;cursor:pointer;transition:background .16s,border-color .16s,color .16s}.ds-chip small{color:var(--quiet,#9c8ea4);margin-left:6px}.ds-chip:hover{background:var(--surface-3,#2a2233);border-color:var(--ac-hover,#ff856f);color:var(--tx,#fffaf4)}.ds-chip:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Configuration Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Dark compact text field for tool configuration.",
+      "html": "<label class=\"ds-field-label\">文字<textarea class=\"ds-field\" rows=\"3\">輸入文字</textarea></label>",
+      "css": ".ds-field-label{display:grid;gap:7px;color:var(--mut,#c7bbcc);font:600 12px/1.5 system-ui,sans-serif}.ds-field{width:100%;min-height:76px;resize:vertical;background:var(--surface-3,#2a2233);color:var(--tx,#fffaf4);border:1px solid var(--line,#342c3d);border-radius:var(--r-sm,6px);padding:8px 9px;font:400 14px/1.5 system-ui,sans-serif}.ds-field:hover{border-color:var(--line-strong,#4b4056)}.ds-field:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Import Studio",
+      "kind": "card",
+      "refersTo": "import-card",
+      "description": "Signature warm-paper entry surface centered over the dotted stage.",
+      "html": "<section class=\"ds-stage\"><div class=\"ds-import\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg><h2>開始你的編輯</h2><p>拖入圖片或影片，檔案只留在這台裝置。</p><button>選擇檔案</button></div></section>",
+      "css": ".ds-stage{padding:36px;background-color:var(--stage,#0d0a11);background-image:radial-gradient(#2c2332 1px,transparent 1px);background-size:22px 22px}.ds-import{max-width:590px;background:var(--paper,#f3eadf);color:var(--ink,#211723);border-radius:var(--r-md,8px);padding:44px 48px 36px;box-shadow:0 18px 46px rgba(0,0,0,.32)}.ds-import>svg{width:25px;height:25px;margin-bottom:22px;fill:none;stroke:var(--ac,#ff7259);stroke-width:1.8;stroke-linecap:round}.ds-import h2{max-width:380px;margin:0 0 10px;font:800 30px/1.08 Fraunces,'Noto Serif TC',serif;letter-spacing:-.03em}.ds-import p{max-width:430px;margin:6px 0 24px;color:#665768;font:400 14px/1.5 system-ui,sans-serif}.ds-import button{background:var(--ac,#ff7259);color:#20151d;border:1px solid var(--ac,#ff7259);border-radius:var(--r-sm,6px);padding:11px 24px;font:750 14px/1.5 system-ui,sans-serif;cursor:pointer}.ds-import button:hover{background:var(--ac-hover,#ff856f);border-color:var(--ac-hover,#ff856f)}.ds-import button:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}"
+    },
+    {
+      "name": "Processing Progress",
+      "kind": "custom",
+      "description": "Cancelable AI-processing state with visible progress.",
+      "html": "<section class=\"ds-job\" role=\"status\"><div class=\"ds-spinner\"></div><h2>生成中</h2><p>正在本機處理</p><div class=\"ds-progress\"><i></i></div><output>64%</output><button>取消</button></section>",
+      "css": ".ds-job{width:min(390px,calc(100vw - 32px));background:var(--surface-2,#1d1724);color:var(--tx,#fffaf4);border-radius:var(--r-lg,10px);padding:28px;text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.42);font-family:system-ui,sans-serif}.ds-spinner{width:36px;height:36px;margin:0 auto;border-radius:50%;border:3px solid var(--surface-3,#2a2233);border-top-color:var(--ac,#ff7259);animation:ds-spin .8s linear infinite}.ds-job h2{margin:13px 0 4px;font-size:20px}.ds-job p,.ds-job output{color:var(--mut,#c7bbcc);font-size:12px}.ds-progress{height:7px;margin:17px 0 5px;overflow:hidden;border-radius:99px;background:var(--surface-3,#2a2233)}.ds-progress i{display:block;width:64%;height:100%;background:var(--ac,#ff7259)}.ds-job button{margin-top:11px;background:var(--surface-3,#2a2233);color:var(--tx,#fffaf4);border:1px solid var(--line-strong,#4b4056);border-radius:var(--r-sm,6px);padding:7px 28px;cursor:pointer}.ds-job button:hover{border-color:var(--ac,#ff7259)}.ds-job button:focus-visible{outline:2px solid var(--ac,#ff7259);outline-offset:2px}@keyframes ds-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.ds-spinner{animation-duration:.01ms;animation-iteration-count:1}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editorial Craft Studio",
+    "overview": "Qing Xiu treats browser-local editing like a compact, well-made course studio: dark plum working furniture surrounds a warm paper lesson surface, while coral marks the next meaningful action. The interface is dense enough for real image and video work but keeps its hierarchy legible for people who do not use professional editing software.\n\nThe visual world is editorial rather than technical-futurist. Serif display type gives the temporary qing/xiu brand and current Chinese headings a crafted voice; plain sans-serif controls stay fast to scan. Privacy and local processing remain product truths, expressed through calm utility rather than security theater.",
+    "keyCharacteristics": [
+      "Warm paper content surfaces set inside near-black plum chrome.",
+      "Coral is reserved for current state, progress, focus, and primary action.",
+      "Compact, structured controls use 6–10px corners; pills belong only to small status objects.",
+      "The dotted stage reads as a working mat, not decorative wallpaper.",
+      "Editorial serif moments are concentrated in the brand, panel headings, and import prompt."
+    ],
+    "rules": [
+      { "name": "The One Working Accent Rule", "body": "Coral carries current state and decisive action; do not introduce a second decorative accent.", "section": "colors" },
+      { "name": "The Paper Means Content Rule", "body": "Warm cream marks content, entry, or the selected high-level mode; it does not become general chrome.", "section": "colors" },
+      { "name": "The Serif Is a Marker Rule", "body": "Use display serif only for brand and editorial headings; controls, metadata, and task instructions stay sans-serif.", "section": "typography" },
+      { "name": "The Task Path Rule", "body": "Preserve the visible sequence: choose image or video mode, choose a tool, configure it in the middle panel, work on the stage, then export from the coral top action.", "section": "layout" },
+      { "name": "The Flat Furniture Rule", "body": "Tool rails and panels stay shadowless; only content entry and transient overlays lift from the workspace.", "section": "elevation" },
+      { "name": "The Compact Corner Rule", "body": "Use the 6–10px radius family for working UI; do not inflate containers into soft app-store cards.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do reserve coral for selection, focus, progress, drag-over, and the primary export/action path.",
+      "Do keep the desktop workspace proportions at 86px tool rail, 324px panel, and a flexible stage unless a product need requires a new layout.",
+      "Do keep export visible on narrow screens while hiding lower-priority history controls.",
+      "Do use warm paper to make content entry and the active high-level mode immediately legible.",
+      "Do honor reduced motion and maintain the coral keyboard focus outline."
+    ],
+    "donts": [
+      "Don't add decorative gradients; the stage's radial pattern exists only to create its dotted working grid.",
+      "Don't use glassmorphism on permanent surfaces or turn tonal chrome into translucent decoration.",
+      "Don't use pills for ordinary buttons, cards, tabs, or fields.",
+      "Don't spread the serif into dense controls or small utility text.",
+      "Don't replace the compact working density with oversized dashboard cards or ornamental whitespace."
+    ]
+  }
+}

@@ -164,7 +164,7 @@ const r8 = (v) => Math.max(64, Math.round(v / 8) * 8);
 // ---------- MI-GAN 消除 ----------
 // maskCanvas：要消除處 alpha>0。回傳新的 canvas（與 src 同尺寸）。
 // box（選填）：遮罩的外接矩形 {x,y,w,h}。呼叫端已知時傳入，可省下每次逐像素掃描遮罩的成本。
-export async function inpaint(src, maskCanvas, { signal, onProgress, box } = {}) {
+export async function inpaint(src, maskCanvas, { signal, onProgress, box, maskCache } = {}) {
   const W = src.width, H = src.height;
   const bb = box ?? bbox(maskCanvas);
   if (!bb) return null;
@@ -179,18 +179,32 @@ export async function inpaint(src, maskCanvas, { signal, onProgress, box } = {})
   const inC = mk(tw, th), ic = inC.getContext('2d');
   ic.imageSmoothingQuality = 'high';
   ic.drawImage(src, cx0, cy0, cw, ch, 0, 0, tw, th);
-  const mC = mk(tw, th), mc = mC.getContext('2d');
-  mc.filter = `blur(${pad / 2}px)`;
-  mc.drawImage(maskCanvas, cx0, cy0, cw, ch, 0, 0, tw, th);
-  // 把遮罩自己疊一次：模糊後的半透明邊緣 alpha 由 a 變成 2a−a²，讓邊緣更實一些，避免殘邊
-  mc.filter = 'none'; mc.globalAlpha = 1;
-  mc.drawImage(mC, 0, 0);
-  const id = ic.getImageData(0, 0, tw, th).data, md = mc.getImageData(0, 0, tw, th).data;
+  // Only opt in for immutable video masks; editable image masks stay uncached.
+  const cacheKey = [W, H, cx0, cy0, cw, ch, tw, th].join(',');
+  let prepared = maskCache?.get(maskCanvas);
+  if (prepared?.key !== cacheKey) prepared = null;
+  if (!prepared) {
+    const mC = mk(tw, th), mc = mC.getContext('2d');
+    mc.filter = `blur(${pad / 2}px)`;
+    mc.drawImage(maskCanvas, cx0, cy0, cw, ch, 0, 0, tw, th);
+    // Overlay the mask again to strengthen its blurred edges.
+    mc.filter = 'none'; mc.globalAlpha = 1;
+    mc.drawImage(mC, 0, 0);
+    const md = mc.getImageData(0, 0, tw, th).data;
+    const msk = new Uint8Array(tw * th);
+    for (let i = 0; i < msk.length; i++) msk[i] = md[i * 4 + 3] > 8 ? 0 : 255;
+    const soft = mk(cw, ch), sc = soft.getContext('2d');
+    sc.filter = 'blur(1.5px)';
+    sc.drawImage(maskCanvas, cx0, cy0, cw, ch, 0, 0, cw, ch);
+    prepared = { key: cacheKey, msk, soft };
+    maskCache?.set(maskCanvas, prepared);
+  }
+  const { msk, soft } = prepared;
+  const id = ic.getImageData(0, 0, tw, th).data;
   const n = tw * th;
-  const img = new Uint8Array(3 * n), msk = new Uint8Array(n);
+  const img = new Uint8Array(3 * n);
   for (let i = 0; i < n; i++) {
     img[i] = id[i * 4]; img[n + i] = id[i * 4 + 1]; img[2 * n + i] = id[i * 4 + 2];
-    msk[i] = md[i * 4 + 3] > 8 ? 0 : 255; // MI-GAN：0 = 要補的洞，255 = 已知
     if (msk[i] === 0) { img[i] = img[n + i] = img[2 * n + i] = 0; }
   }
   abortCheck(signal);
@@ -211,9 +225,6 @@ export async function inpaint(src, maskCanvas, { signal, onProgress, box } = {})
   fc.imageSmoothingQuality = 'high';
   fc.drawImage(pC, 0, 0, cw, ch);
   fc.globalCompositeOperation = 'destination-in';
-  const soft = mk(cw, ch), sc = soft.getContext('2d');
-  sc.filter = 'blur(1.5px)';
-  sc.drawImage(maskCanvas, cx0, cy0, cw, ch, 0, 0, cw, ch);
   fc.drawImage(soft, 0, 0);
   const res = mk(W, H), rc = res.getContext('2d');
   rc.drawImage(src, 0, 0);

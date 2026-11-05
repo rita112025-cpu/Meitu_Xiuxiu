@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "batches": 4,
+  "frames": 8,
+  "width": 128,
+  "height": 72,
+  "audio": true,
+  "ai_upscale_tested": false
+}

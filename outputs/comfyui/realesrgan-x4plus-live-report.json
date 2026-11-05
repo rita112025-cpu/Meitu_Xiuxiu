@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "model": "RealESRGAN_x4plus.pth",
+  "source_size": [
+    64,
+    36
+  ],
+  "output_size": [
+    256,
+    144
+  ],
+  "frames": 8,
+  "batches": 4,
+  "audio": true
+}

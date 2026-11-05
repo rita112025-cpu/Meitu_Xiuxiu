@@ -2,7 +2,7 @@
 // 不使用額外 npm 套件；找不到瀏覽器時輸出 CANNOT_VERIFY 並以結束碼 2 結束，不會默默通過。
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // PAGE_TESTS 只能指定 tests/browser/ 內的 .js 檔名，不接受路徑或 ../（在啟動瀏覽器前檢查）
-const SUITE = process.env.PAGE_TESTS || 'page-tests.js';
+const SUITE = process.argv.find((arg) => arg.startsWith('--suite='))?.slice(8) || process.env.PAGE_TESTS || 'page-tests.js';
 const DEBUG = !!process.env.DEBUG; // 設定 DEBUG=1 才輸出頁面的除錯紀錄
 if (!/^[A-Za-z0-9_-]+\.js$/.test(SUITE)) {
   console.error('PAGE_TESTS 只允許 tests/browser/ 內的 .js 檔名，收到：' + SUITE);
@@ -110,7 +110,7 @@ try {
     await new Promise((r2) => setTimeout(r2, 100));
   }
 
-  const only = process.argv[2];
+  const only = process.argv.slice(2).find((arg) => !arg.startsWith('--suite='));
   const src = await readFile(path.join(ROOT, 'tests/browser', SUITE), 'utf8');
   const expr = `(${src})(${JSON.stringify(only || '')}, ${DEBUG})`;
   const res = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true, timeout: 600000 });
@@ -121,6 +121,15 @@ try {
   for (const r of results) console.log(`${r.status.padEnd(14)} ${r.name}${r.detail ? ' — ' + r.detail : ''}`);
   const count = (s) => results.filter((r) => r.status === s).length;
   console.log(`\n共 ${results.length} 項：PASS ${count('PASS')}、FAIL ${count('FAIL')}、CANNOT_VERIFY ${count('CANNOT_VERIFY')}`);
+  if (process.env.SCREENSHOT_DIR) {
+    const output = path.resolve(process.env.SCREENSHOT_DIR);
+    await mkdir(output, { recursive: true });
+    for (const [name, width, height] of [['desktop', 1440, 1000], ['mobile', 390, 844]]) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      const shot = await send('Page.captureScreenshot', { format: 'png' });
+      await writeFile(path.join(output, name + '.png'), Buffer.from(shot.result.data, 'base64'));
+    }
+  }
   exitCode = count('FAIL') ? 1 : 0;
   ws.close();
 } catch (e) {

@@ -13,3 +13,7 @@ __pycache__/
 Thumbs.db
 .DS_Store
 node_modules/
+# local-only files (backup cleanup 2026-11-05)
+outputs/**/*.mp4
+outputs/comfyui/ui-check/
+.impeccable/review/

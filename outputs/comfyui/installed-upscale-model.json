@@ -1,0 +1,8 @@
+{
+  "model": "RealESRGAN_x4plus.pth",
+  "path": "D:\\github\\ComfyUI\\models\\upscale_models\\RealESRGAN_x4plus.pth",
+  "source": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+  "bytes": 67040989,
+  "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+  "official_digest": null
+}

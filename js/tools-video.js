@@ -2,6 +2,8 @@
 import { S, $, $$, mk, clone, clamp, toast, runJob, render, setImage, setCompare, downloadBlob, fit, refreshHist } from './core.js';
 import * as AI from './ai.js';
 import * as VD from './video.js';
+import * as Comfy from './comfy.js';
+import { createCanvasPool } from './canvas.js';
 import { sl } from './tools-image.js';
 
 export const vtools = {};
@@ -9,7 +11,7 @@ export let V = null;
 const val = (id) => +$('#' + id).value;
 const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor((t % 1) * 10))}`;
 const even = (v) => Math.max(2, Math.round(v) & ~1);
-const fitTo = (c, w, h) => { if (c.width === w && c.height === h) return c; const o = mk(w, h), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); return o; };
+const fitTo = (c, w, h, pool) => { if (c.width === w && c.height === h) return c; const o = pool ? pool.get('fit', w, h) : mk(w, h), g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); return o; };
 
 // ---------- 載入與時間軸 ----------
 let playing = false;
@@ -107,14 +109,14 @@ vtools.vwm = (() => {
   };
   const masks = () => rects.map((r) => {
     const c = mk(V.w, V.h), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(r.x - PAD, r.y - PAD, r.w + 2 * PAD, r.h + 2 * PAD);
-    return { canvas: c, box: boxOf(r) };
+    return { canvas: c, box: boxOf(r), cache: new WeakMap() };
   });
   const fill = async (frame, ms, { signal, onProgress } = {}) => {
     let s = frame;
     for (let i = 0; i < ms.length; i++) {
       if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
       s = (await AI.inpaint(s, ms[i].canvas, {
-        signal, box: ms[i].box,
+        signal, box: ms[i].box, maskCache: ms[i].cache,
         onProgress: (p, label) => onProgress?.((i + (p ?? 0)) / ms.length, label),
       })) || s;
     }
@@ -144,10 +146,10 @@ vtools.vwm = (() => {
         if (!needVideo()) return; if (!rects.length) return toast('請先框選水印位置', true);
         const fmt = $('#wFmt').value, name = 'xiuxiu-去水印.' + fmt, dest = await saveTarget('w', name, fmt);
         if (!dest) return;
-        const ms = masks(), fps = pickFps('w'), ow = even(V.w), oh = even(V.h);
+        const ms = masks(), fps = pickFps('w'), ow = even(V.w), oh = even(V.h), pool = createCanvasPool();
         const r = await runJob('生成中', async ({ signal, progress }) => {
           await AI.getSession('migan', { signal, onProgress: progress });
-          return exportTo(dest.handle, { V, fps, format: fmt, alpha: false, outW: ow, outH: oh, signal, onProgress: progress, frameFn: async (f) => fitTo(await fill(f, ms, { signal }), ow, oh) });
+          return exportTo(dest.handle, { V, fps, format: fmt, alpha: false, outW: ow, outH: oh, signal, onProgress: progress, frameFn: async (f) => fitTo(await fill(f, ms, { signal }), ow, oh, pool) });
         });
         if (r) showResult('w', r, name);
         await gotoT(V.video.currentTime);
@@ -199,9 +201,10 @@ vtools.vmatte = (() => {
         const r = await runJob('生成中', async ({ signal, progress }) => {
           const m = await AI.createVideoMatter({ signal, onProgress: progress }); m.reset();
           let prev = null;
+          const pool = createCanvasPool();
           return exportTo(dest.handle, {
             V, fps, format: fmt, alpha, outW: ow, outH: oh, signal, onProgress: progress,
-            frameFn: async (f) => { const a = await m.step(f); if (stab) { a.alpha = VD.stabilizeAlpha(prev, a); prev = a.alpha.slice(); } return fitTo(VD.applyMatte(f, a, bg, color), ow, oh); },
+            frameFn: async (f) => { const a = await m.step(f); if (stab) { a.alpha = VD.stabilizeAlpha(prev, a); prev = a.alpha.slice(); } return fitTo(VD.applyMatte(f, a, bg, color, pool), ow, oh, pool); },
           });
         });
         if (r) showResult('m', r, name);
@@ -228,6 +231,10 @@ vtools.vup = (() => {
   return {
     label: '影片放大', icon: 'sparkle',
     html: () => `${supportMsg()}
+      <h3>運算位置</h3>
+      <label>使用 <select id="uBackend"><option value="browser">瀏覽器（WebGPU / CPU）</option><option value="comfy" disabled>本機 ComfyUI</option></select></label>
+      <p class="hint" id="uComfyStatus" role="status">正在偵測本機 ComfyUI…</p>
+      <label id="uComfyModels" hidden>ComfyUI 放大模型 <select id="uComfyModel"></select></label>
       <h3>放大倍率（上限 4K）</h3><div class="seg" id="uScale"><button data-v="2">2 倍</button><button class="on" data-v="4">4 倍</button></div>
       <h3>AI 模型</h3>
       <label class="radio"><input type="radio" name="um" value="fast" checked> <b>Real-ESRGAN 快速</b><small>影片建議使用</small></label>
@@ -235,6 +242,21 @@ vtools.vup = (() => {
       <label class="radio"><input type="radio" name="um" value="art"> <b>Upscayl 數位藝術</b><small>動畫、插畫</small></label>
       <p id="uInfo"></p>${outBlock('u')}`,
     bind() {
+      const backend = $('#uBackend'), modelSelect = $('#uComfyModel'), status = $('#uComfyStatus');
+      const syncBackend = () => {
+        const local = backend.value === 'comfy';
+        $('#uComfyModels').hidden = !local;
+        $$('input[name=um]').forEach((radio) => { radio.disabled = local; });
+        if ($('#uDisk')) { $('#uDisk').disabled = local; if (local) $('#uDisk').checked = false; }
+      };
+      backend.onchange = syncBackend;
+      Comfy.detect().then((state) => {
+        if (!status.isConnected) return;
+        backend.querySelector('[value=comfy]').disabled = !state.available;
+        status.textContent = state.available ? '已連線；選用後，影片會送至本機 ComfyUI，處理結果仍留在這台電腦。' : state.reason;
+        modelSelect.replaceChildren(...state.models.map((name) => new Option(name, name)));
+        syncBackend();
+      }).catch((error) => { if (status.isConnected) status.textContent = error.message; });
       $('#uScale').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#uScale button').forEach((x) => x.classList.toggle('on', x === b)); info(); };
       $$('input[name=um]').forEach((r) => (r.onchange = info));
       info();
@@ -243,10 +265,12 @@ vtools.vup = (() => {
         const name = `xiuxiu-放大${d.w}x${d.h}.${fmt}`, dest = await saveTarget('u', name, fmt);
         if (!dest) return;
         const r = await runJob('生成中', async ({ signal, progress }) => {
+          if (backend.value === 'comfy') return Comfy.upscaleVideo({ file: V.file, model: modelSelect.value, width: d.w, height: d.h, fps, format: fmt, signal, onProgress: progress });
           await AI.getSession(modelKey, { signal, onProgress: progress });
+          const pool = createCanvasPool();
           return exportTo(dest.handle, {
             V, fps, format: fmt, alpha: false, outW: d.w, outH: d.h, signal, onProgress: progress,
-            frameFn: async (f) => fitTo(await AI.upscale(f, { model: modelKey, scale: d.f <= 2 ? 2 : 4, signal }), d.w, d.h),
+            frameFn: async (f) => fitTo(await AI.upscale(f, { model: modelKey, scale: d.f <= 2 ? 2 : 4, signal }), d.w, d.h, pool),
           });
         });
         if (r) showResult('u', r, name);

@@ -202,14 +202,15 @@ export async function exportVideo({ V, fps, format, alpha, outW, outH, frameFn, 
 
 // 套用 alpha 並合成背景
 // a = {alpha: Float32Array, w, h}；bg: 'transparent'|'green'|'white'|'blur'|'color'
-export function applyMatte(frame, a, bg, color) {
-  const W = frame.width, H = frame.height, mc = mk(a.w, a.h), id = new ImageData(a.w, a.h);
+export function applyMatte(frame, a, bg, color, pool) {
+  const canvas = (key, w, h) => pool ? pool.get('matte-' + key, w, h) : mk(w, h);
+  const W = frame.width, H = frame.height, mc = canvas('mask', a.w, a.h), id = new ImageData(a.w, a.h);
   for (let i = 0, n = a.w * a.h; i < n; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = Math.max(0, Math.min(255, a.alpha[i] * 255)); }
   mc.getContext('2d').putImageData(id, 0, 0);
-  const fgc = mk(W, H), fx = fgc.getContext('2d');
+  const fgc = canvas('foreground', W, H), fx = fgc.getContext('2d');
   fx.drawImage(frame, 0, 0); fx.globalCompositeOperation = 'destination-in'; fx.imageSmoothingQuality = 'high'; fx.drawImage(mc, 0, 0, W, H);
   if (bg === 'transparent') return fgc;
-  const out = mk(W, H), g = out.getContext('2d');
+  const out = canvas('output', W, H), g = out.getContext('2d');
   if (bg === 'blur') { const m = Math.max(W, H); g.filter = `blur(${m / 60}px)`; g.drawImage(frame, -m * 0.03, -m * 0.03, W + m * 0.06, H + m * 0.06); g.filter = 'none'; }
   else { g.fillStyle = bg === 'green' ? '#00b140' : bg === 'white' ? '#ffffff' : color; g.fillRect(0, 0, W, H); }
   g.drawImage(fgc, 0, 0);

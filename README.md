@@ -1,6 +1,6 @@
 # Meitu_Xiuxiu｜輕修：瀏覽器 AI 修圖與影片工具
 
-以繁體中文介面提供日常修圖與影片處理，支援裁切、文字、AI 消除、去背、放大與調色。圖片與影片在使用者的瀏覽器內處理，不上傳伺服器；無需註冊，也不需要架設後端。
+以繁體中文介面提供日常修圖與影片處理，支援裁切、文字、AI 消除、去背、放大與調色。預設在瀏覽器內處理；影片放大可選用同一台電腦的 ComfyUI，媒體不離開本機，無需註冊。
 
 專案採用原生 HTML、CSS 與 JavaScript ES Module，無建置步驟。AI 推論使用 ONNX Runtime Web，支援 WebGPU 加速，無 WebGPU 時改用 CPU。
 
@@ -41,6 +41,16 @@ python serve.py 8080
 
 然後用最新版 Chrome / Edge 開 http://localhost:8080 。建議有 WebGPU（沒有時自動退回 CPU，會很慢）。
 
+### 選用本機 ComfyUI 影片放大
+
+1. 啟動本機 ComfyUI（預設 `http://127.0.0.1:8188`），安裝 VideoHelperSuite，並在 `models/upscale_models` 放入相容的放大模型。
+2. 使用 `Start.bat` 或 `python serve.py 8080` 開啟輕修。一般靜態伺服器沒有 `/comfy/*` 代理。
+3. 載入影片，在「影片放大 → 運算位置」選「本機 ComfyUI」並選模型。離線、缺節點或缺模型時會停用此選項並說明原因。
+
+`XIUXIU_COMFY` 可指定其他本機 HTTP 埠，僅接受 loopback 位址。代理限制 API 路徑並拒絕跨來源網頁，包括同一主機的其他埠。VHS 使用共同的 BatchManager 自動分批重排；客戶端依 `client_id` 追蹤結果，取消時只刪除或中止自己的工作。分批大小依目標尺寸估算，模型與原始影格仍可能需要較多記憶體。
+
+ComfyUI 模式會先上傳完整影片，完成後將輸出下載至瀏覽器；不支援瀏覽器模式的直接寫入磁碟。上傳影片與產出會保留在 ComfyUI 的 `input/xiuxiu/`、`output/xiuxiu/`，不會自動刪除。瀏覽器處理時，影片去背與尺寸調整會重用畫布，影片去水印會快取固定遮罩。
+
 ## 使用方式
 
 - 從「新增」載入檔案，也可拖曳檔案或貼上圖片。
@@ -51,7 +61,7 @@ python serve.py 8080
 
 ## 隱私與使用限制
 
-圖片與影片不會上傳，但首次使用 AI 功能仍需連線下載模型，推論函式庫與影片封裝模組也會從外部來源載入。模型會快取於瀏覽器。
+瀏覽器模式不會上傳圖片與影片；選用 ComfyUI 影片放大時會傳給同一台電腦的 ComfyUI。首次使用瀏覽器 AI 功能仍需連線下載模型，推論函式庫與影片封裝模組也會從外部來源載入。模型會快取於瀏覽器。
 
 - AI 效能取決於裝置、GPU 與瀏覽器支援；CPU 模式可能很慢。
 - 影片輸出需要 WebCodecs；來源音訊無法解碼或編碼時，輸出可能沒有聲音。
@@ -91,4 +101,9 @@ python serve.py 8080
 - `js/tools-image.js` 新增 / 調整 / 文字 / 消除圖 / 摳圖 / 變清晰 / 調色
 - `js/tools-video.js`、`js/video.js` 影片去水印 / 去背 / 放大（WebCodecs 逐格編碼，保留聲音；透明 WebM 為自製 VP9 alpha 封裝）
 - `js/canvas.js` 共用的畫布建立與取消檢查
+- `js/comfy.js` 本機 ComfyUI 偵測、影片工作流、VHS 分批追蹤與取消
 - `serve.py` 本機伺服器（檔案白名單 + 跨來源隔離標頭）
+
+## 測試
+
+使用既有依賴執行 `npm test`、`npm run check`、`npm run test:proxy`、`npm run test:browser`、`npm run test:browser:optimizations`。最後一項會在 Chrome／Edge 執行畫布重用、遮罩快取、透明 WebM 與 ComfyUI 面板測試；遮罩測試需要下載瀏覽器 AI 模型。Node 的 ComfyUI 測試使用模擬 API，不代表真實模型放大已驗證。

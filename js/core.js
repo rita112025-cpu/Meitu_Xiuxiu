@@ -37,9 +37,11 @@ addEventListener('xiuxiu:model-fallback', (e) => toast(`${e.detail?.from ?? '模
 // 工作進行中收到新請求會被拒絕（不執行 fn、不改動進度）。只有使用者按取消才會中止目前工作；
 // UI 會立即返回，但鎖要等底層 fn 結束才釋放。
 let jobBusy = false;
+let jobOpen = false; // 進度視窗開啟中（取消後立即為 false，不等底層工作結束）
+export const isJobOpen = () => jobOpen;
 export async function runJob(title, fn) {
   if (jobBusy) { toast('目前有工作進行中，請完成或取消後再試', true); return null; }
-  jobBusy = true;
+  jobBusy = true; jobOpen = true;
   const ac = new AbortController();
   const box = $('#job');
   let uiOpen = true; // UI 返回後，舊工作的進度不再寫入畫面
@@ -82,7 +84,7 @@ export async function runJob(title, fn) {
     if (e?.name === 'AbortError' || ac.signal.aborted) { toast('已取消，畫面維持原樣'); return null; }
     console.error(e); toast('處理失敗：' + (e?.message || e), true); return null;
   } finally {
-    uiOpen = false;
+    uiOpen = false; jobOpen = false;
     box.classList.remove('show');
     box.removeEventListener('keydown', keepFocus);
     $('#jobCancel', box).onclick = null;
@@ -205,8 +207,9 @@ addEventListener('keydown', (e) => {
   const t = e.target.tagName;
   if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(t)) { e.preventDefault(); S.space = true; cv.style.cursor = 'grab'; }
   if ((e.ctrlKey || e.metaKey) && !['INPUT', 'TEXTAREA'].includes(t)) {
-    if (e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
-    else if (e.key === 'y' || (e.key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+    const k = e.key.toLowerCase(); // 按住 Shift 或開啟 Caps Lock 時 key 會是大寫
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
   }
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space') { S.space = false; cv.style.cursor = ''; } });
@@ -272,7 +275,8 @@ export function exportCanvas(canvas, fmt, q, name = 'xiuxiu') {
 $('#btnExport').onclick = () => {
   if (!S.doc || S.mode !== 'image') return toast('請先開啟圖片', true);
   const fmt = $('#expFmt').value;
-  exportCanvas(S.doc, fmt, +$('#expQ').value / 100, 'xiuxiu-edit');
+  // 匯出畫面上看到的內容：包含尚未套用的文字（flatten）與調色、摳圖預覽，但不改動圖片與歷史
+  exportCanvas(S.tool?.flatten?.() ?? S.preview ?? S.doc, fmt, +$('#expQ').value / 100, 'xiuxiu-edit');
   $('#expMenu').hidden = true;
 };
 $('#expFmt').onchange = () => ($('#expQRow').hidden = $('#expFmt').value === 'png');

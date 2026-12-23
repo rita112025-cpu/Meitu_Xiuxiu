@@ -26,11 +26,11 @@ async function editor() {
   const core = {
     S, $, $$: s => s === '.modes button' ? modes : [], mk: canvas, clone: c => c,
     clamp: (x, a, b) => Math.max(a, Math.min(b, x)), toast: msg => messages.push(msg),
-    runJob: async () => null, render() {}, setImage(c) { S.doc = c; }, setCompare() {}, downloadBlob() {}, fit() {}, refreshHist() {}, fileToCanvas: async () => canvas(),
+    runJob: async () => null, render() {}, setImage(c) { S.doc = c; }, setCompare() {}, downloadBlob() {}, fit() {}, refreshHist() {}, fileToCanvas: async () => canvas(), isJobOpen: () => false,
   };
   const mocks = {
     'core.js': core, 'tools-image.js': { tools, sl: () => '' },
-    'video.js': { loadVideo: async () => ({ video, url: 'blob:test', w: 320, h: 180, dur: 10, fps: 30 }), seek: (...args) => seek(...args), supported: () => true },
+    'video.js': { loadVideo: async () => ({ video, url: 'blob:test', w: 320, h: 180, dur: 10, fps: 30 }), seek: (...args) => seek(...args), supported: () => true, releaseVideo() {} },
     'ai.js': { detectGPU: async () => true }, 'comfy.js': {}, 'canvas.js': { canvasPool: () => canvas },
   };
   const context = vm.createContext({ console, setTimeout, clearTimeout, URL, Blob, document: { body: {} }, window: {}, addEventListener() {} });

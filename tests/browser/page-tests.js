@@ -380,7 +380,118 @@
     check(t.includes('RVM 影片摳圖') && t.includes('U²-Net'), `toast 內容 ${t}`);
   });
 
-  // ---------- 5-6. 真實影音輸出 ----------
+  // ---------- 編輯介面回歸 ----------
+  await run('調色：模糊後不透明圖片的邊緣仍完全不透明', async () => {
+    await openPattern(320, 200);
+    main.selectTool('color');
+    const opaque = () => { const d = S.preview.getContext('2d').getImageData(0, 0, 320, 200).data; for (let i = 3; i < d.length; i += 4) if (d[i] !== 255) return false; return true; };
+    $('#c_blur').value = 10; $('#c_blur').oninput();
+    await waitFor(() => S.preview, 5000, '模糊預覽');
+    check(opaque(), '模糊滑桿讓邊緣變透明');
+    const old = S.preview;
+    $('#kCancel').click(); [...document.querySelectorAll('#kFil .chip')].find((b) => b.textContent === '夢幻').click();
+    await waitFor(() => S.preview && S.preview !== old, 5000, '濾鏡預覽');
+    check(opaque(), '夢幻濾鏡讓邊緣變透明');
+  });
+
+  await run('調色：切換工具後，換色面板顯示的值與實際使用的值一致', async () => {
+    await openPattern(320, 200);
+    main.selectTool('color');
+    $('#kTo').value = '#0000ff'; $('#kTo').oninput();
+    $('#kTol').value = 60; $('#kTol').oninput();
+    $('#kPick').click();
+    main.selectTool('adjust'); main.selectTool('color');
+    check($('#kTo').value === '#0000ff' && $('#kTol').value === '60', `面板顯示 ${$('#kTo').value} / ${$('#kTol').value}`);
+    S.tool.down({ x: 10, y: 10 });
+    await sleep(50);
+    check(!S.preview, '離開工具後吸色狀態仍殘留');
+  });
+
+  await run('快捷鍵：Caps Lock 下可復原，Ctrl+Shift+Z 可重做', async () => {
+    await openPattern(320, 200);
+    core.commit(core.clone(S.doc));
+    const press = (key, shiftKey) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, ctrlKey: true, bubbles: true }));
+    press('Z', false);
+    check(S.hist.length === 0 && S.redo.length === 1, 'Caps Lock 下 Ctrl+Z 無效');
+    press('Z', true);
+    check(S.hist.length === 1 && S.redo.length === 0, 'Ctrl+Shift+Z 無效');
+  });
+
+  await run('文字：大圖的文字大小滑桿與實際大小一致', async () => {
+    await openPattern(6000, 200);
+    main.selectTool('text');
+    $('[data-k="標題"]').click();
+    const slider = $('#tSize').value, label = $('#tSize').nextElementSibling.textContent;
+    $('#tDel').click();
+    check(slider === label, `滑桿 ${slider}，實際 ${label}`);
+  });
+
+  await run('消除：進入工具時清除對比，並隱藏關閉對比按鈕', async () => {
+    await openPattern(320, 200);
+    core.setCompare(core.clone(S.doc));
+    check(!$('#cmpClose').hidden, '前置對比未顯示');
+    main.selectTool('erase');
+    check(!S.compare && $('#cmpClose').hidden, '關閉對比按鈕殘留');
+  });
+
+  await run('對比：切換工具時清除預覽的對比，保留已套用結果的對比', async () => {
+    await openPattern(320, 200);
+    main.selectTool('enhance');
+    S.preview = core.clone(S.doc); core.setCompare(core.clone(S.doc));
+    main.selectTool('adjust');
+    check(!S.compare && !S.preview && $('#cmpClose').hidden, '預覽捨棄後對比仍殘留');
+    core.setCompare(core.clone(S.doc));
+    main.selectTool('enhance');
+    check(S.compare && !$('#cmpClose').hidden, '已套用結果的對比不應被清除');
+    $('#cmpClose').click();
+  });
+
+  // ---------- 開檔與匯出的資料安全 ----------
+  await run('匯出：包含尚未套用的文字與調色預覽，且不改動圖片與歷史', async () => {
+    const exported = async () => {
+      const original = URL.createObjectURL;
+      let blob = null;
+      URL.createObjectURL = (b) => { blob = b; return original.call(URL, b); };
+      try { $('#btnExport').click(); await waitFor(() => blob, 5000, '匯出檔案'); }
+      finally { URL.createObjectURL = original; }
+      return core.fileToCanvas(blob);
+    };
+    const differs = (a, b) => {
+      const da = a.getContext('2d').getImageData(0, 0, 320, 200).data, db = b.getContext('2d').getImageData(0, 0, 320, 200).data;
+      return da.some((v, i) => v !== db[i]);
+    };
+    await openPattern(320, 200);
+    const doc = S.doc;
+    main.selectTool('text');
+    $('[data-k="標題"]').click();
+    check(differs(await exported(), doc), '匯出的圖片沒有文字');
+    check(S.doc === doc && S.hist.length === 0, '匯出改動了圖片或歷史');
+    $('#tDel').click();
+    check(!differs(await exported(), doc), '沒有待套用內容時，匯出應與圖片相同');
+    main.selectTool('color');
+    $('#c_bri').value = 50; $('#c_bri').oninput();
+    await waitFor(() => S.preview, 5000, '調色預覽');
+    check(differs(await exported(), doc), '匯出的圖片沒有調色');
+    check(S.doc === doc && S.hist.length === 0, '匯出改動了圖片或歷史');
+  });
+
+  await run('開檔：AI 工作進行中貼上或拖入檔案會被拒絕，畫面不變', async () => {
+    await openPattern(320, 200);
+    const doc = S.doc, data = new DataTransfer();
+    data.items.add(new File([await patternBlob(50, 50)], 'b.png', { type: 'image/png' }));
+    let release;
+    const job = core.runJob('blocker', () => new Promise((r) => { release = r; }));
+    await sleep(20);
+    try {
+      document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      window.dispatchEvent(new DragEvent('drop', { dataTransfer: data, cancelable: true }));
+      await sleep(300);
+      check(S.doc === doc, '工作進行中畫面被換掉');
+    } finally { release('done'); await job; }
+    await window.openFiles([...data.files]);
+    check(S.doc.width === 50, '工作結束後應可正常開檔');
+  });
+
   const canMediaRecord = typeof MediaRecorder !== 'undefined';
   const hasWC = typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
   const pickMime = (fmt) => {
@@ -516,6 +627,38 @@
         check(Number.isFinite(v.duration) && Math.abs(v.duration - 2) < 0.6, `時長 ${v.duration}`);
       } finally { URL.revokeObjectURL(url); }
       return { detail: `${got.blob.size}B` };
+    });
+
+    await run('開檔：影片載入途中切回圖片或開始 AI 工作，都不會覆寫目前畫面', async () => {
+      if (!sources.silent) return CANNOT('此瀏覽器的 MediaRecorder 不支援 WebM 錄製');
+      const file = sources.silent;
+      await openPattern(320, 200);
+      core.commit(core.clone(S.doc));
+      const doc = S.doc;
+      const loading = window.openFiles([file]);
+      $('.modes [data-mode=image]').click();
+      await loading;
+      check(S.mode === 'image' && S.doc === doc && S.hist.length === 1, '影片覆寫了圖片或清空歷史');
+      const again = window.openFiles([file]);
+      const videoDoc = S.doc;
+      let release;
+      const job = core.runJob('blocker', () => new Promise((r) => { release = r; }));
+      try { await again; check(S.doc === videoDoc, '工作進行中載入完成的影片換掉了畫面'); }
+      finally { release('done'); await job; }
+      await window.openFiles([file]);
+      check(S.mode === 'video' && S.doc?.height === 180, '正常載入影片失敗');
+    });
+
+    await run('播放：播完後按鈕回到播放狀態，時間軸在結尾，再按一次可重播', async () => {
+      if (!sources.silent) return CANNOT('此瀏覽器的 MediaRecorder 不支援 WebM 錄製');
+      await window.openFiles([sources.silent]);
+      $('#tlPlay').click();
+      check($('#tlPlay').textContent === '⏸', '未開始播放');
+      await waitFor(() => $('#tlPlay').textContent === '▶', 15000, '播放結束');
+      check($('#tlRange').value === '1000', `時間軸停在 ${$('#tlRange').value}`);
+      $('#tlPlay').click();
+      check($('#tlPlay').textContent === '⏸', '無法重播');
+      $('#tlPlay').click();
     });
 
     await run('去水印：載入影片後框選並預覽，預覽尺寸與影格相同', async () => {

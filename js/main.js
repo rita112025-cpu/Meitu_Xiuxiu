@@ -1,4 +1,4 @@
-import { S, $, $$, toast, fit, render, setImage, fileToCanvas, refreshHist } from './core.js';
+import { S, $, $$, toast, fit, render, setImage, fileToCanvas, refreshHist, isJobOpen } from './core.js';
 import { tools } from './tools-image.js';
 import { vtools, loadVideoFile, hasVideo, stopPlay } from './tools-video.js';
 import { detectGPU } from './ai.js';
@@ -38,6 +38,8 @@ $('#toolbar').onclick = (e) => {
 };
 
 export function selectTool(id) {
+  // 預覽會隨切換工具捨棄，搭配它的對比也要清除；已套用結果的對比（沒有預覽）仍然有效
+  if (S.preview && S.compare) { S.compare = null; refreshHist(); }
   S.tool?.leave?.();
   const t = ALL[id]; S.tool = t; S.toolId = id; S.preview = null;
   $$('#toolbar button').forEach((b) => {
@@ -71,17 +73,24 @@ function setMode(m) {
 }
 $$('.modes button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
 
+let openId = 0; // 每次開檔遞增；讀取期間又開了別的檔案時，舊的結果不得套用
 window.openFiles = async function (files) {
+  // 處理視窗只擋得住點擊，貼上與拖放仍會進來；此時換掉畫面會讓處理結果無處顯示
+  if (isJobOpen()) return toast('目前有工作進行中，請完成或取消後再開啟檔案', true);
   const f = files.find((x) => x.type.startsWith('video/')) || files.find((x) => x.type.startsWith('image/'));
   if (!f) return toast('不支援的檔案格式', true);
+  const id = ++openId, usable = () => id === openId && !isJobOpen();
   try {
     if (f.type.startsWith('video/')) {
       setMode('video');
-      await loadVideoFile(f); $('#empty').hidden = true;
+      if (!(await loadVideoFile(f, () => usable() && S.mode === 'video'))) { if (id === openId) toast('已取消載入影片'); return; }
+      $('#empty').hidden = true;
       selectTool('vwm');
     } else {
+      const c = await fileToCanvas(f);
+      if (!usable()) { if (id === openId) toast('已取消載入圖片'); return; }
       setMode('image');
-      setImage(await fileToCanvas(f));
+      setImage(c);
       selectTool(S.toolId === 'new' || !S.toolId ? 'adjust' : S.toolId);
     }
   } catch (e) { console.error(e); toast('開啟失敗：' + e.message, true); }

@@ -239,17 +239,22 @@ tools.text = (() => {
     const it = cur(), dis = !it;
     $$('#tEdit input,#tEdit textarea,#tEdit select,#tEdit button').forEach((e) => (e.disabled = dis));
     if (!it) return;
-    $('#tText').value = it.text; $('#tFont').value = it.font; setSl('tSize', it.size); $('#tSize').max = Math.max(200, Math.round(S.doc.width / 2));
+    $('#tText').value = it.text; $('#tFont').value = it.font; $('#tSize').max = Math.max(200, Math.round(S.doc.width / 2)); setSl('tSize', it.size); // 先放寬上限，否則值會被舊上限截斷
     $('#tColor').value = it.color; $('#tColor2').value = it.color2; $('#tBold').checked = it.bold;
     $$('#tStyles .chip').forEach((b, i) => b.classList.toggle('on', TSTYLES[i].id === it.style));
   }
-  const bake = () => {
-    if (!items.length) return;
+  // 把待套用的文字畫到圖片副本上；沒有文字時回傳 null
+  const flatten = () => {
+    if (!items.length) return null;
     const c = clone(S.doc), g = c.getContext('2d'); items.forEach((it) => drawText(g, it));
+    return c;
+  };
+  const bake = () => {
+    const c = flatten(); if (!c) return;
     items = []; sel = -1; commit(c);
   };
   return {
-    label: '文字', icon: 'type',
+    label: '文字', icon: 'type', flatten,
     html: () => `
       <div class="chips"><button class="chip" data-k="標題"><b>＋ 標題</b></button><button class="chip" data-k="副標題">＋ 副標題</button><button class="chip" data-k="正文">＋ 正文</button></div>
       <div id="tEdit">
@@ -335,7 +340,7 @@ tools.erase = (() => {
         $('#eHint').textContent = mode === 'rect' ? '在水印、文字或不要的物件上拖曳框選，放開後會自動用 MI-GAN 移除。' : '用筆刷塗過想消除的地方，放開滑鼠就會自動消除。';
       };
     },
-    enter() { ensure(); S.compare = null; },
+    enter() { ensure(); S.compare = null; refreshHist(); },
     leave() { mask = null; rect = null; },
     onDocChange() { mask = null; rect = null; },
     down(p) {
@@ -520,10 +525,19 @@ tools.color = (() => {
     if (repDoc !== S.doc || repKey !== key) { repDoc = S.doc; repKey = key; repCanvas = replaceColor(S.doc); }
     return repCanvas;
   };
+  // 四周各延伸 p 像素（重複邊緣像素）。模糊會取樣到圖片外的透明區，不延伸的話邊緣會變半透明
+  function padEdges(src, p) {
+    const W = src.width, H = src.height, c = mk(W + 2 * p, H + 2 * p), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const xs = [[0, 1, 0, p], [0, W, p, W], [W - 1, 1, p + W, p]], ys = [[0, 1, 0, p], [0, H, p, H], [H - 1, 1, p + H, p]];
+    for (const [sx, sw, dx, dw] of xs) for (const [sy, sh, dy, dh] of ys) g.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+    return c;
+  }
   function colorize(src) {
     const W = src.width, H = src.height, c = mk(W, H), g = c.getContext('2d');
-    g.filter = `${fcss} brightness(${1 + adj.bri / 100}) contrast(${1 + adj.con / 100}) saturate(${1 + adj.sat / 100}) hue-rotate(${adj.hue}deg) blur(${(adj.blur * Math.max(W, H)) / 1500}px)`.trim();
-    g.drawImage(src, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-atop';
+    const blur = (adj.blur * Math.max(W, H)) / 1500, pad = blur || fcss.includes('blur(') ? Math.ceil(blur * 3) + 3 : 0;
+    g.filter = `${fcss} brightness(${1 + adj.bri / 100}) contrast(${1 + adj.con / 100}) saturate(${1 + adj.sat / 100}) hue-rotate(${adj.hue}deg) blur(${blur}px)`.trim();
+    g.drawImage(pad ? padEdges(src, pad) : src, -pad, -pad); g.filter = 'none'; g.globalCompositeOperation = 'source-atop';
     if (adj.temp) { g.fillStyle = adj.temp > 0 ? `rgba(255,140,40,${adj.temp * 0.003})` : `rgba(40,120,255,${-adj.temp * 0.003})`; g.fillRect(0, 0, W, H); }
     if (adj.fade) { g.fillStyle = `rgba(255,255,255,${adj.fade * 0.0035})`; g.fillRect(0, 0, W, H); }
     if (adj.vig) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.hypot(W, H) / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${adj.vig * 0.008})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
@@ -545,8 +559,8 @@ tools.color = (() => {
       <h3>濾鏡</h3><div class="chips" id="kFil">${chips(FILTERS, 'data-i')}</div>
       <h3>一鍵換色</h3>
       <div class="row2"><button class="btn" id="kPick">🎯 吸取要換的顏色</button><span id="kSw" class="sw"></span></div>
-      ${sl('kTol', '範圍', 8, 90, 30)}
-      <div class="row2"><label>換成 <input type="color" id="kTo" value="#ff3b3b"></label></div>
+      ${sl('kTol', '範圍', 8, 90, rc.tol)}
+      <div class="row2"><label>換成 <input type="color" id="kTo" value="${rc.to}"></label></div>
       <div class="row2"><button class="btn" id="kCancel">還原</button><button class="btn primary" id="kApply">套用調色</button></div>`,
     bind() {
       $('#kPre').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; adj = { ...D, ...PRESETS[+b.dataset.i].v }; syncUI(); update(); };
@@ -559,7 +573,7 @@ tools.color = (() => {
       $('#kApply').onclick = () => { if (S.preview) { const c = S.preview; this.clear(); commit(c); } };
     },
     clear() { adj = { ...D }; fcss = ''; rc.h0 = null; rc.on = false; repDoc = repCanvas = null; if ($('#c_bri')) { syncUI(); $('#kSw').style.background = ''; } },
-    leave() { this.clear(); S.preview = null; },
+    leave() { this.clear(); picking = false; S.preview = null; },
     onDocChange() { this.clear(); },
     down(p) {
       if (!picking) return; picking = false;

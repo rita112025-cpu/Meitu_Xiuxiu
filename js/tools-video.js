@@ -21,9 +21,12 @@ const fitTo = (c, w, h, pool) => {
 
 // ---------- 載入與時間軸 ----------
 let playing = false, playId = 0, frameRequest = null;
-export async function loadVideoFile(file) {
+// isCurrent：讀取完成時確認結果仍然需要；不需要時釋放影片並回傳 false，不改動畫面
+export async function loadVideoFile(file, isCurrent = () => S.mode === 'video') {
   stopPlay();
   const v = await VD.loadVideo(file);
+  if (!isCurrent()) { VD.releaseVideo(v.video, v.url); return false; }
+  stopPlay(); // 讀取期間使用者可能又播放了舊影片
   if (V) URL.revokeObjectURL(V.url);
   V = v;
   const c = mk(V.w, V.h); c.getContext('2d').drawImage(V.video, 0, 0);
@@ -31,6 +34,7 @@ export async function loadVideoFile(file) {
   $('#tlRange').value = 0; updTime(); $('#timeline').hidden = false;
   vtools.vwm.reset?.();
   toast(`已載入影片 ${V.w}×${V.h}，約 ${V.fps} fps，${fmtT(V.dur)}`);
+  return true;
 }
 function drawFrame() {
   S.doc.getContext('2d').drawImage(V.video, 0, 0);
@@ -58,6 +62,11 @@ function startPlay() {
     if (id !== playId) return;
     stopPlay(); toast('無法播放影片：' + e.message, true);
   });
+  // 最後一格的回呼可能早於 ended，之後不會再有回呼，所以結尾要靠事件收尾
+  source.video.onended = () => {
+    if (id !== playId) return;
+    stopPlay(); $('#tlRange').value = 1000; updTime();
+  };
   const tick = () => {
     if (!playing || id !== playId) return;
     frameRequest = null;

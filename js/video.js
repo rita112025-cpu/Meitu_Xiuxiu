@@ -31,15 +31,19 @@ export function seek(video, t, { signal, timeoutMs = 15000 } = {}) {
   });
 }
 
+// 釋放解碼器與 Blob URL，避免不再使用的檔案一直佔用記憶體
+export function releaseVideo(video, url) {
+  video.removeAttribute('src'); video.load?.();
+  URL.revokeObjectURL(url);
+}
+
 export async function loadVideo(file) {
   const url = URL.createObjectURL(file), video = document.createElement('video');
   video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
   try {
     await new Promise((res, rej) => { video.onloadeddata = res; video.onerror = () => rej(new Error('無法讀取此影片（請使用 MP4 或 WebM）')); });
   } catch (e) {
-    // 讀取失敗：釋放解碼器與 Blob URL，避免失敗的檔案一直佔用記憶體
-    video.removeAttribute('src'); video.load?.();
-    URL.revokeObjectURL(url);
+    releaseVideo(video, url);
     throw e;
   }
   if (!Number.isFinite(video.duration)) {
@@ -78,6 +82,25 @@ async function decodeAudio(file) {
     return b.length ? b : null;
   } catch { return null; }
   finally { ac?.close().catch(() => {}); } // 解碼失敗時也要關閉，否則 AudioContext 會洩漏
+}
+
+// 各聲道混入 [左, 右] 的比例，依聲道數對應瀏覽器解碼後的順序（中置與環繞各 -3 dB，不混入 LFE）
+const K = Math.SQRT1_2, FL = [1, 0], FR = [0, 1], C = [K, K], LFE = [0, 0], SL = [K, 0], SR = [0, K];
+const DOWNMIX = { 3: [FL, FR, C], 4: [FL, FR, SL, SR], 5: [FL, FR, C, SL, SR], 6: [FL, FR, C, LFE, SL, SR], 7: [FL, FR, C, LFE, [0.5, 0.5], SL, SR], 8: [FL, FR, C, LFE, SL, SR, SL, SR] };
+
+// 多聲道混成立體聲；單聲道與立體聲原樣回傳。只取前兩軌會遺失中置聲道的對白
+export function toStereo(channels) {
+  if (channels.length <= 2) return channels;
+  const mix = DOWNMIX[channels.length];
+  if (!mix) return channels.slice(0, 2);
+  const n = channels[0].length, out = [new Float32Array(n), new Float32Array(n)];
+  let peak = 1;
+  out.forEach((o, side) => {
+    channels.forEach((c, k) => { const g = mix[k][side]; if (g) for (let i = 0; i < n; i++) o[i] += c[i] * g; });
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(o[i]));
+  });
+  if (peak > 1) for (const o of out) for (let i = 0; i < n; i++) o[i] /= peak; // 相加後超過滿刻度時整體降低，避免破音
+  return out;
 }
 
 // 透明 WebM：Chrome 的 WebCodecs 不支援 alpha 編碼，所以自己做 VP9 alpha（WebM BlockAdditions）：
@@ -151,10 +174,11 @@ export async function exportVideo({ V, fps, format, alpha, outW, outH, frameFn, 
     alphaEnc.configure({ ...vcfg, bitrate: Math.round(vcfg.bitrate / 3) });
   }
   let aenc = null, aPos = 0;
+  const chs = audio ? toStereo([...Array(audio.numberOfChannels).keys()].map((i) => audio.getChannelData(i))) : [];
   if (audio) { aenc = new AudioEncoder({ output: guard((c, m) => muxer.addAudioChunk(c, m)), error: (e) => (err = e) }); aenc.configure(acfg); }
   const feedAudio = (until) => {
     if (!aenc) return;
-    const sr = audio.sampleRate, end = Math.min(audio.length, Math.floor(until * sr)), chs = [...Array(ach).keys()].map((i) => audio.getChannelData(i));
+    const sr = audio.sampleRate, end = Math.min(audio.length, Math.floor(until * sr));
     while (aPos < end) {
       const len = Math.min(4800, end - aPos), data = new Float32Array(len * ach);
       chs.forEach((c, i) => data.set(c.subarray(aPos, aPos + len), i * len));

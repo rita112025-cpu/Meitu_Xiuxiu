@@ -1,7 +1,7 @@
 // 影片模組的回歸測試（純 Node，使用假的 video 元素，不需要瀏覽器或 CDN）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seek, loadVideo, exportVideo } from '../js/video.js';
+import { seek, loadVideo, exportVideo, toStereo } from '../js/video.js';
 
 // 最小的 EventTarget 版假 video 元素
 function fakeVideo({ duration = 10, readyState = 0 } = {}) {
@@ -75,5 +75,23 @@ test('不支援 WebCodecs 時 exportVideo 直接給出中文降級訊息', async
     );
   } finally {
     if (saved) globalThis.VideoEncoder = saved;
+  }
+});
+
+test('toStereo：5.1 的中置聲道混入左右兩側，LFE 不混入', () => {
+  const ch = (v) => new Float32Array([v]);
+  const [l, r] = toStereo([ch(0), ch(0), ch(0.5), ch(0.9), ch(0.2), ch(0)]);
+  assert.ok(Math.abs(l[0] - 0.7 * Math.SQRT1_2) < 1e-6);
+  assert.ok(Math.abs(r[0] - 0.5 * Math.SQRT1_2) < 1e-6);
+});
+
+test('toStereo：單聲道與立體聲原樣回傳，多聲道相加後不超過滿刻度', () => {
+  const one = [new Float32Array([1])], two = [new Float32Array([1]), new Float32Array([1])];
+  assert.equal(toStereo(one), one);
+  assert.equal(toStereo(two), two);
+  for (let n = 3; n <= 8; n++) {
+    const out = toStereo(Array.from({ length: n }, () => new Float32Array([1, -1])));
+    assert.equal(out.length, 2);
+    for (const o of out) for (const v of o) assert.ok(Math.abs(v) <= 1 + 1e-6);
   }
 });
